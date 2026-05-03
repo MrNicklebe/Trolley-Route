@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trolley Route</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --ink: #1a1a1a;
+    --accent: #e84c2b;
+    --accent2: #2b6be8;
+    --green: #1d9e5e;
+    --muted: #8a8378;
+    --card: #ffffff;
+    --border: #d4cfc5;
+    --done-bg: #e8e4dc;
+    --done-text: #aaa49a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--ink);
+    color: var(--bg);
+    padding: 14px 16px 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: -0.03em;
+    flex-shrink: 0;
+  }
+
+  .store-switcher {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .store-switcher select {
+    flex: 1;
+    background: #2a2a2a;
+    border: 1px solid #444;
+    border-radius: 5px;
+    color: var(--bg);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    padding: 5px 8px;
+    outline: none;
+    min-width: 0;
+  }
+
+  .icon-btn {
+    background: none;
+    border: 1px solid #444;
+    color: #aaa;
+    border-radius: 5px;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn.green:hover { border-color: var(--green); color: var(--green); }
+
+  .tab-bar {
+    display: flex;
+    border-top: 1px solid #333;
+  }
+
+  .tab-bar button {
+    flex: 1;
+    background: none;
+    border: none;
+    color: #666;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 9px 4px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s;
+  }
+
+  .tab-bar button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .view { display: none; padding: 14px 14px 90px; }
+  .view.active { display: block; }
+
+  /* ---- MODAL ---- */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .modal h2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    margin-bottom: 6px;
+  }
+
+  .modal p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+    line-height: 1.6;
+  }
+
+  .modal input[type="text"] {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--ink);
+    outline: none;
+    background: var(--bg);
+    margin-bottom: 12px;
+  }
+
+  .modal input[type="text"]:focus { border-color: var(--accent2); }
+
+  .modal-btns { display: flex; gap: 8px; }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 16px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .btn-primary.green { background: var(--green); }
+  .btn-primary.blue  { background: var(--accent2); }
+
+  .btn-ghost {
+    background: none;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 9px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+
+  /* ---- LIST VIEW ---- */
+  .add-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .add-row input {
+    flex: 1;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--ink);
+    outline: none;
+    min-width: 0;
+  }
+
+  .add-row input:focus { border-color: var(--accent2); }
+
+  .add-row select {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--ink);
+    outline: none;
+    max-width: 110px;
+  }
+
+  .add-row button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 14px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .progress-bar {
+    background: var(--border);
+    border-radius: 99px;
+    height: 4px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    background: var(--accent);
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+
+  .progress-label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .aisle-group { margin-bottom: 16px; }
+
+  .aisle-label {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    padding: 5px 0 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .aisle-label .aisle-num {
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.62rem;
+    padding: 2px 5px;
+    border-radius: 3px;
+  }
+
+  .item-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    background: var(--card);
+    border-radius: 7px;
+    margin-bottom: 4px;
+    border: 1.5px solid var(--border);
+    transition: opacity 0.3s, background 0.3s;
+  }
+
+  .item-row.done {
+    background: var(--done-bg);
+    border-color: var(--done-bg);
+    opacity: 0.65;
+  }
+
+  .item-row input[type="checkbox"] {
+    width: 17px; height: 17px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .item-name { flex: 1; font-size: 0.85rem; }
+  .item-row.done .item-name { text-decoration: line-through; color: var(--done-text); }
+
+  .del-btn {
+    background: none; border: none;
+    color: #ccc; cursor: pointer;
+    font-size: 0.95rem; line-height: 1;
+    padding: 0 2px; transition: color 0.2s;
+  }
+  .del-btn:hover { color: var(--accent); }
+
+  .empty-state {
+    text-align: center; color: var(--muted);
+    font-size: 0.8rem; padding: 36px 20px; line-height: 1.7;
+  }
+
+  .summary-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--ink); color: var(--bg);
+    display: flex; justify-content: space-between;
+    align-items: center; padding: 11px 16px;
+    font-size: 0.75rem; z-index: 100;
+  }
+
+  .summary-bar strong { font-family: 'Syne', sans-serif; font-size: 0.95rem; }
+
+  .clear-done-btn {
+    background: none; border: 1px solid #555;
+    color: #aaa; font-family: 'DM Mono', monospace;
+    font-size: 0.68rem; padding: 5px 10px;
+    border-radius: 4px; cursor: pointer;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .clear-done-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ---- AISLES VIEW ---- */
+  .aisles-intro {
+    font-size: 0.76rem; color: var(--muted);
+    margin-bottom: 12px; line-height: 1.6;
+  }
+
+  .add-aisle-row {
+    display: flex; gap: 7px; margin-bottom: 12px;
+  }
+
+  .add-aisle-row input {
+    flex: 1;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 11px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--ink);
+    outline: none;
+    min-width: 0;
+  }
+
+  .add-aisle-row input:focus { border-color: var(--accent2); }
+
+  .btn-secondary {
+    background: var(--ink); color: var(--bg);
+    border: none; border-radius: 6px;
+    padding: 8px 13px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.8rem;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+
+  .aisle-config-item {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 7px;
+    overflow: hidden;
+  }
+  .aisle-config-item.dragging { opacity: 0.35; border: 2px dashed var(--accent2); }
+  .aisle-config-item.drag-over { border-color: var(--accent2); background: #eef2ff; }
+
+  .aisle-config-header {
+    display: flex; align-items: center;
+    gap: 8px; padding: 9px 11px; cursor: pointer;
+    user-select: none;
+  }
+
+  .drag-handle {
+    display: flex; flex-direction: column; justify-content: center;
+    gap: 4px; padding: 4px 2px; cursor: grab; flex-shrink: 0;
+    touch-action: none; -webkit-touch-callout: none;
+  }
+  .drag-handle span {
+    display: block; width: 16px; height: 2px;
+    background: #bbb; border-radius: 2px;
+  }
+  .drag-handle:hover span { background: var(--muted); }
+
+  .pos-input {
+    width: 34px; height: 26px; text-align: center;
+    border: 1.5px solid var(--border); border-radius: 5px;
+    font-family: 'DM Mono', monospace; font-size: 0.8rem;
+    background: var(--bg); color: var(--ink); outline: none;
+    flex-shrink: 0; -moz-appearance: textfield;
+  }
+  .pos-input:focus { border-color: var(--accent2); }
+  .pos-input::-webkit-inner-spin-button,
+  .pos-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  .aisle-order-badge {
+    background: var(--ink); color: var(--bg);
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 0.72rem; width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 4px; flex-shrink: 0;
+  }
+
+  .aisle-config-name { flex: 1; font-size: 0.85rem; font-weight: 500; }
+
+  .move-btns { display: flex; flex-direction: column; gap: 2px; }
+
+  .move-btn {
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); width: 22px; height: 19px;
+    border-radius: 3px; cursor: pointer; font-size: 0.6rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .move-btn:hover { background: var(--bg); color: var(--ink); }
+  .move-btn:disabled { opacity: 0.2; cursor: default; }
+
+  .del-aisle-btn {
+    background: none; border: none;
+    color: #ccc; cursor: pointer; font-size: 1rem;
+    padding: 0 4px; line-height: 1; flex-shrink: 0;
+  }
+  .del-aisle-btn:hover { color: var(--accent); }
+
+  .aisle-expanded-body { border-top: 1px solid var(--border); }
+
+  .aisle-rename-row {
+    padding: 10px 11px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rename-label {
+    display: block; font-size: 0.65rem;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); margin-bottom: 5px;
+  }
+
+  .rename-row-inner { display: flex; gap: 6px; }
+
+  .aisle-rename-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1.5px solid var(--accent2);
+    border-radius: 5px;
+    padding: 7px 9px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.83rem;
+    color: var(--ink);
+    outline: none;
+    min-width: 0;
+  }
+
+  .rename-save-btn {
+    background: var(--accent2); color: white;
+    border: none; border-radius: 5px;
+    padding: 7px 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.76rem; cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .aisle-config-cats {
+    font-size: 0.68rem; color: var(--muted);
+    padding: 8px 11px 3px; line-height: 1.5;
+  }
+
+  .categories-tag-list {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    padding: 0 11px 8px;
+  }
+
+  .cat-tag {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; font-size: 0.67rem;
+    padding: 3px 6px;
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  .cat-tag-del {
+    background: none; border: none; color: #bbb;
+    cursor: pointer; font-size: 0.72rem; line-height: 1; padding: 0;
+  }
+  .cat-tag-del:hover { color: var(--accent); }
+
+  .cat-tag.selectable { cursor: pointer; user-select: none; padding-right: 9px; }
+  .cat-tag.selectable .cat-tag-del { display: none; }
+  .cat-tag.selected {
+    background: var(--accent2);
+    color: white;
+    border-color: var(--accent2);
+  }
+  .cat-tag.selected .cat-tag-del { display: none; }
+
+  .select-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 8px;
+    flex-wrap: wrap;
+  }
+  .select-bar-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    flex: 1;
+    min-width: 80px;
+  }
+  .select-bar button {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    padding: 5px 11px;
+    cursor: pointer;
+    border: none;
+    white-space: nowrap;
+  }
+  .btn-select-mode { background: var(--bg); border: 1.5px solid var(--border) !important; color: var(--ink); }
+  .btn-select-mode:hover { border-color: var(--accent2) !important; color: var(--accent2); }
+  .btn-move { background: var(--accent2); color: white; }
+  .btn-move:disabled { opacity: 0.4; cursor: default; }
+  .btn-cancel-sel { background: none; border: 1.5px solid var(--border) !important; color: var(--muted); }
+
+  /* Move modal */
+  .move-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 500;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .move-modal-overlay.open { display: flex; }
+  .move-modal {
+    background: var(--card);
+    border-radius: 16px 16px 0 0;
+    padding: 20px 16px 36px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  .move-modal h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    margin-bottom: 4px;
+  }
+  .move-modal-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .move-modal-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 14px;
+    padding: 10px;
+    background: var(--bg);
+    border-radius: 8px;
+  }
+  .move-modal-tag {
+    background: var(--accent2);
+    color: white;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    padding: 3px 8px;
+  }
+  .move-aisle-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 7px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    font-size: 0.88rem;
+  }
+  .move-aisle-option:hover { border-color: var(--accent2); background: #eef2ff; }
+  .move-aisle-option .aisle-order-badge { width: 22px; height: 22px; font-size: 0.7rem; flex-shrink: 0; }
+  .move-modal-cancel {
+    width: 100%;
+    margin-top: 10px;
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 11px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    color: var(--muted);
+  }
+
+  .add-cat-row {
+    display: flex; gap: 5px; padding: 0 11px 10px;
+  }
+
+  .add-cat-row input {
+    flex: 1; background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 6px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.73rem; color: var(--ink);
+    outline: none; min-width: 0;
+  }
+
+  .add-cat-row button {
+    background: var(--accent2); color: white;
+    border: none; border-radius: 4px;
+    padding: 6px 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.73rem; cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* ---- DATA VIEW ---- */
+  .data-section {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .data-section h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.9rem;
+    margin-bottom: 5px;
+  }
+
+  .data-section p {
+    font-size: 0.76rem; color: var(--muted);
+    line-height: 1.6; margin-bottom: 12px;
+  }
+
+  .data-section textarea {
+    width: 100%; height: 110px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px; padding: 9px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem; color: var(--ink);
+    resize: vertical; outline: none;
+    background: var(--bg); margin-bottom: 8px;
+  }
+
+  .data-section textarea:focus { border-color: var(--accent2); }
+
+  .data-btns { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+
+  .data-copied { font-size: 0.7rem; color: var(--green); }
+
+  .store-list-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 11px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 7px; margin-bottom: 6px;
+  }
+
+  .store-list-item.active-store { border-color: var(--accent2); background: #eef2ff; }
+
+  .store-list-name { flex: 1; font-size: 0.85rem; }
+
+  .store-active-badge {
+    font-size: 0.65rem; color: var(--accent2);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+
+  .store-switch-btn {
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); border-radius: 4px;
+    padding: 4px 9px; font-family: 'DM Mono', monospace;
+    font-size: 0.7rem; cursor: pointer;
+  }
+  .store-switch-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .store-del-btn {
+    background: none; border: none;
+    color: #ccc; cursor: pointer; font-size: 0.88rem;
+  }
+  .store-del-btn:hover { color: var(--accent); }
+
+  .store-list-item { flex-direction: column; align-items: stretch; }
+  .store-list-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .store-list-top .store-list-name { flex: 1; }
+  .store-rename-row { display: flex; gap: 6px; }
+  .store-rename-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 9px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--ink);
+    outline: none;
+    min-width: 0;
+  }
+  .store-rename-input:focus { border-color: var(--accent2); }
+
+  /* ---- IMPORT VIEW ---- */
+  .import-section {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .import-section h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .import-intro {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+  #paste-input {
+    width: 100%;
+    min-height: 130px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--ink);
+    outline: none;
+    resize: vertical;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+  }
+  #paste-input:focus { border-color: var(--accent2); }
+  .photo-drop-area {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 28px 16px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+    transition: border-color 0.2s, background 0.2s;
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .photo-drop-area:hover, .photo-drop-area.dragover {
+    border-color: var(--accent2);
+    background: #eef2ff;
+  }
+  .photo-icon { font-size: 2rem; margin-bottom: 8px; }
+  .scan-status {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    background: var(--bg);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scan-preview-box {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    font-size: 0.82rem;
+    line-height: 1.8;
+  }
+  .scan-preview-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .scan-preview-item:last-child { border-bottom: none; }
+  .scan-preview-aisle {
+    font-size: 0.65rem;
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 3px;
+    padding: 2px 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .btn-primary { background: var(--accent); color: white; border: none; border-radius: 7px; padding: 11px 18px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.88rem; cursor: pointer; width: 100%; margin-bottom: 6px; }
+  .btn-ghost { background: none; border: 1.5px solid var(--border); color: var(--ink); border-radius: 7px; padding: 9px 18px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.82rem; cursor: pointer; width: 100%; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent2); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>🛒 Trolley Route</h1>
+    <div class="store-switcher">
+      <select id="store-select" onchange="switchStore(this.value)"></select>
+      <button class="icon-btn green" title="New store layout" onclick="openNewStoreModal()">＋</button>
+      <button class="icon-btn" title="Save / export data" onclick="switchTab('data')">💾</button>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <button class="active" onclick="switchTab('list')">Shopping List</button>
+    <button onclick="switchTab('aisles')">Store Layout</button>
+    <button onclick="switchTab('data')">Save / Export</button>
+    <button onclick="switchTab('import')">Import List</button>
+  </div>
+</header>
+
+<!-- List View -->
+<div id="list-view" class="view active">
+  <div class="add-row">
+    <input type="text" id="item-input" placeholder="Add item…" onkeydown="if(event.key==='Enter')addItem()">
+    <select id="cat-select"></select>
+    <button onclick="addItem()">Add</button>
+  </div>
+  <div class="progress-label" id="progress-label">0 of 0 done</div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div id="list-container"></div>
+</div>
+
+<!-- Aisles View -->
+<div id="aisles-view" class="view">
+  <p class="aisles-intro">Editing: <strong id="active-store-name"></strong>. Tap an aisle to expand, rename it, or manage keywords.</p>
+  <div class="add-aisle-row">
+    <input type="text" id="aisle-name-input" placeholder="New aisle name…" onkeydown="if(event.key==='Enter')addAisle()">
+    <button class="btn-secondary" onclick="addAisle()">+ Aisle</button>
+  </div>
+  <div id="aisle-config-list"></div>
+</div>
+
+<!-- Import View -->
+<div id="import-view" class="view">
+  <div class="import-section">
+    <h3>📋 Paste a Text List</h3>
+    <p class="import-intro">Paste any list — one item per line, or comma-separated. Quantities like "2x" or "x2" are handled automatically.</p>
+    <textarea id="paste-input" placeholder="e.g.&#10;Milk&#10;2x chicken breasts&#10;Bread, butter, eggs&#10;Toilet cleaner"></textarea>
+    <button class="btn-primary" onclick="importFromText()">Add to My List</button>
+  </div>
+
+  <div class="import-section">
+    <h3>📷 Scan a Handwritten List</h3>
+    <p class="import-intro">Take a photo or upload an image of a written list. Claude will read it and add the items automatically.</p>
+    <div class="photo-drop-area" id="photo-drop" onclick="document.getElementById('photo-input').click()">
+      <div id="photo-placeholder">
+        <div class="photo-icon">📷</div>
+        <div>Tap to take a photo or choose from gallery</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:4px">or drag and drop an image</div>
+      </div>
+      <img id="photo-preview" style="display:none;max-width:100%;max-height:200px;border-radius:6px;object-fit:contain;">
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button class="btn-ghost" style="flex:1;font-size:0.78rem;padding:8px" onclick="event.stopPropagation();document.getElementById('photo-input').removeAttribute('capture');document.getElementById('photo-input').click()">📁 Choose from gallery</button>
+      <button class="btn-ghost" style="flex:1;font-size:0.78rem;padding:8px" onclick="event.stopPropagation();document.getElementById('photo-input').setAttribute('capture','environment');document.getElementById('photo-input').click()">📷 Take photo</button>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="handlePhotoSelect(event)">
+    <div id="scan-status" style="display:none" class="scan-status"></div>
+    <div id="scan-preview" style="display:none" class="scan-preview-box"></div>
+    <button class="btn-primary" id="scan-btn" style="display:none" onclick="confirmScan()">Add These Items to My List</button>
+    <button class="btn-ghost" id="rescan-btn" style="display:none" onclick="resetScan()">Choose Different Photo</button>
+  </div>
+</div>
+
+<!-- Data / Save View -->
+<div id="data-view" class="view">
+  <div class="data-section">
+    <h3>🏪 My Store Layouts</h3>
+    <p>Switch between layouts or delete ones you no longer need.</p>
+    <div id="store-list"></div>
+    <button class="btn-primary blue" onclick="openNewStoreModal()">＋ New Store Layout</button>
+  </div>
+
+  <div class="data-section">
+    <h3>📤 Export Save File</h3>
+    <p>Copy this and save it somewhere safe — in Notes, an email to yourself, etc. When we update the app, paste it back below to restore everything.</p>
+    <textarea id="export-box" readonly placeholder="Tap Export to generate…"></textarea>
+    <div class="data-btns">
+      <button class="btn-primary" onclick="doExport()">Export</button>
+      <button class="btn-ghost" onclick="copyExport()">Copy to clipboard</button>
+      <span class="data-copied" id="copied-msg" style="display:none">✓ Copied!</span>
+    </div>
+  </div>
+
+  <div class="data-section">
+    <h3>📥 Import Save File</h3>
+    <p>Paste your previously exported save here to restore all your store layouts and shopping list. <strong>Replaces all current data.</strong></p>
+    <textarea id="import-box" placeholder="Paste exported save here…"></textarea>
+    <div class="data-btns">
+      <button class="btn-primary green" onclick="doImport()">Import & Restore</button>
+    </div>
+  </div>
+
+  <div class="data-section">
+    <h3>🔧 Repair Duplicate Aisles</h3>
+    <p id="repair-status">Checks all stores for aisles sharing the same ID and fixes them. Use this if items are showing under the wrong aisle name.</p>
+    <div class="data-btns">
+      <button class="btn-primary" onclick="repairDuplicateAisleIds()">Scan & Fix</button>
+    </div>
+    <div id="repair-log" style="margin-top:10px;font-size:0.75rem;color:var(--muted);line-height:1.8;display:none;"></div>
+  </div>
+</div>
+
+<!-- New Store Modal -->
+<div class="modal-overlay" id="new-store-modal">
+  <div class="modal">
+    <h2>New Store Layout</h2>
+    <p>Give it a name. It'll start with the default UK supermarket layout for you to customise.</p>
+    <input type="text" id="new-store-name-input" placeholder="e.g. Tesco, Waitrose, Lidl…"
+      onkeydown="if(event.key==='Enter')confirmNewStore()">
+    <div class="modal-btns">
+      <button class="btn-primary" onclick="confirmNewStore()">Create</button>
+      <button class="btn-ghost" onclick="closeNewStoreModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="summary-bar">
+  <div><strong id="summary-left">0</strong> items left</div>
+  <button class="clear-done-btn" onclick="clearDone()">Clear done</button>
+</div>
+
+<script>
+// ================================================================
+// DEFAULT AISLE TEMPLATE
+// ================================================================
+function defaultAisles() {
+  return [
+    { id: 1,  name: "Entrance / Flowers",     cats: ["flower","plant","card","balloon"] },
+    { id: 2,  name: "Fresh Produce",           cats: ["fruit","veg","vegetable","salad","herb","mushroom","onion","potato","carrot","pepper","tomato","cucumber","spinach","lettuce","broccoli","courgette","garlic","ginger","lemon","lime","orange","apple","banana","grape","berry","avocado"] },
+    { id: 3,  name: "Fresh Meat & Fish",       cats: ["chicken","beef","pork","lamb","turkey","mince","steak","sausage","bacon","ham","fish","salmon","tuna","prawn","seafood","cod","haddock"] },
+    { id: 4,  name: "Deli & Cheese",           cats: ["cheese","deli","cold meat","sliced","hummus","olives","antipasti"] },
+    { id: 5,  name: "Dairy & Eggs",            cats: ["milk","butter","cream","yogurt","yoghurt","egg","eggs","margarine","creme fraiche","soured cream"] },
+    { id: 6,  name: "Bread & Bakery",          cats: ["bread","loaf","roll","baguette","pitta","wrap","bagel","croissant","cake","muffin","pastry"] },
+    { id: 7,  name: "Breakfast & Cereals",     cats: ["cereal","granola","porridge","oat","muesli","cornflake","shreddies","weetabix","jam","honey","peanut butter","spread","nutella","marmalade"] },
+    { id: 8,  name: "Tinned & Jarred",         cats: ["tin","can","jar","baked bean","soup","chickpea","pasta sauce","pesto","sardine","coconut milk","kidney"] },
+    { id: 9,  name: "Pasta, Rice & Grains",    cats: ["pasta","rice","noodle","grain","couscous","quinoa","bulgar","flour"] },
+    { id: 10, name: "Sauces & Condiments",     cats: ["sauce","ketchup","mayo","mayonnaise","mustard","vinegar","oil","soy","worcestershire","hot sauce","bbq","salad dressing","gravy"] },
+    { id: 11, name: "Baking",                  cats: ["sugar","baking","yeast","cocoa","chocolate chip","vanilla","baking powder","bicarbonate","icing"] },
+    { id: 12, name: "Snacks & Crisps",         cats: ["crisp","chip","snack","nut","popcorn","pretzel","cracker","rice cake","biscuit","chocolate","sweet","candy","bar"] },
+    { id: 13, name: "Drinks & Soft Drinks",    cats: ["drink","juice","squash","water","fizzy","cola","lemonade","coffee","tea","hot chocolate","beer","wine","alcohol","cider","spirits"] },
+    { id: 14, name: "Frozen",                  cats: ["frozen","ice cream","pea","pizza","chips","waffle","ready meal"] },
+    { id: 15, name: "Household & Cleaning",    cats: ["washing","cleaner","bleach","wipe","sponge","bin bag","kitchen roll","toilet roll","tissue","foil","cling film","washing up"] },
+    { id: 16, name: "Toiletries & Health",     cats: ["shampoo","conditioner","soap","shower","toothpaste","toothbrush","deodorant","moisturiser","cream","plaster","medicine","paracetamol","vitamin"] },
+    { id: 17, name: "Baby & Pet",              cats: ["nappy","formula","baby","pet","dog","cat","treat","litter"] },
+  ];
+}
+
+// ================================================================
+// STATE
+// ================================================================
+let state = loadState();
+let expandedAisles = {};
+let currentTab = 'list';
+
+function freshState() {
+  return {
+    stores: [{ id: 'store_1', name: 'My Store', aisles: defaultAisles(), nextAisleId: 18 }],
+    activeStoreId: 'store_1',
+    items: [],
+    nextItemId: 1,
+    nextStoreId: 2,
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('trolleyroute_v2');
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  // Migrate from old format
+  try {
+    const oldAisles = localStorage.getItem('aisles');
+    if (oldAisles) {
+      const s = freshState();
+      s.stores[0].aisles = JSON.parse(oldAisles);
+      s.items = JSON.parse(localStorage.getItem('items') || '[]');
+      s.nextItemId = parseInt(localStorage.getItem('nextId') || '1');
+      return s;
+    }
+  } catch(e) {}
+  return freshState();
+}
+
+function save() {
+  localStorage.setItem('trolleyroute_v2', JSON.stringify(state));
+}
+
+function activeStore() {
+  return state.stores.find(s => s.id === state.activeStoreId) || state.stores[0];
+}
+
+// ================================================================
+// STORE MANAGEMENT
+// ================================================================
+function switchStore(id) {
+  state.activeStoreId = id;
+  save();
+  renderAll();
+}
+
+function openNewStoreModal() {
+  document.getElementById('new-store-name-input').value = '';
+  document.getElementById('new-store-modal').classList.add('open');
+  setTimeout(() => document.getElementById('new-store-name-input').focus(), 100);
+}
+
+function closeNewStoreModal() {
+  document.getElementById('new-store-modal').classList.remove('open');
+}
+
+function confirmNewStore() {
+  const name = document.getElementById('new-store-name-input').value.trim();
+  if (!name) return;
+  const id = 'store_' + (state.nextStoreId++);
+  state.stores.push({ id, name, aisles: defaultAisles(), nextAisleId: 18 });
+  state.activeStoreId = id;
+  save();
+  closeNewStoreModal();
+  switchTab('aisles');
+}
+
+function deleteStore(id) {
+  if (state.stores.length === 1) { alert('You need at least one store layout.'); return; }
+  const store = state.stores.find(s => s.id === id);
+  if (!confirm(`Delete "${store.name}"? This cannot be undone.`)) return;
+  state.stores = state.stores.filter(s => s.id !== id);
+  if (state.activeStoreId === id) state.activeStoreId = state.stores[0].id;
+  save();
+  renderAll();
+}
+
+// ================================================================
+// CATEGORISE
+// ================================================================
+// Normalise a word to its stem by stripping common plural suffixes
+function stem(w) {
+  if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y'; // berries→berry
+  if (w.length > 4 && w.endsWith('ves')) return w.slice(0, -3) + 'f'; // loaves→loaf
+  if (w.length > 4 && w.endsWith('ses')) return w.slice(0, -2);        // sauces→sauce (strip one s)
+  if (w.length > 4 && w.endsWith('es'))  return w.slice(0, -2);        // tomatoes→tomat... try -2
+  if (w.length > 3 && w.endsWith('s'))   return w.slice(0, -1);        // eggs→egg
+  return w;
+}
+
+// Container/vessel words that should take priority over ingredient words
+const CONTAINER_WORDS = ['tin','can','jar','bottle','box','bag','pack','packet','sachet','carton','tub','pouch'];
+
+function categoriseItem(name) {
+  const lower = name.toLowerCase().trim();
+  // Strip quantity prefix before categorising (e.g. "2x ", "x2 ", "3 x ")
+  const cleanName = lower.replace(/^(\d+\s*x\s*|x\s*\d+\s*)/, '').trim();
+  const words = cleanName.split(/\s+/).map(stem);
+
+  // If item contains a container word, restrict matching to container-type keywords only first
+  const hasContainer = words.some(w => CONTAINER_WORDS.includes(w));
+
+  const aisles = activeStore().aisles;
+
+  // Build all candidate matches, sorted so longer (more specific) keyword phrases win
+  const candidates = [];
+  for (const aisle of aisles) {
+    // Sort keywords by word count descending so "baked bean" beats "bean"
+    const sortedCats = [...aisle.cats].sort((a, b) => b.split(' ').length - a.split(' ').length);
+    for (const cat of sortedCats) {
+      const catWords = cat.toLowerCase().split(/\s+/).map(stem);
+      if (catWords.every(cw => words.includes(cw))) {
+        const isContainerKeyword = catWords.some(w => CONTAINER_WORDS.includes(w));
+        candidates.push({ aisleId: aisle.id, len: catWords.length, isContainerKeyword });
+        break; // only first match per aisle
+      }
+    }
+  }
+
+  if (!candidates.length) return null;
+
+  // If item has a container word, prefer aisles whose matching keyword also contains a container word
+  if (hasContainer) {
+    const containerMatch = candidates.find(c => c.isContainerKeyword);
+    if (containerMatch) return containerMatch.aisleId;
+  }
+
+  // Otherwise return the match with the longest (most specific) keyword
+  candidates.sort((a, b) => b.len - a.len);
+  return candidates[0].aisleId;
+}
+
+// Parse a quantity prefix from a string: "2x milk" → {qty:2, name:"milk"}
+function extractQty(raw) {
+  let name = raw.trim();
+  let qty = null;
+
+  // Skip emoji-only or header-like lines (emoji + word with no ingredient content)
+  // These are category headers embedded in pasted lists
+  if (/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(name)) {
+    return { qty: null, name, isHeader: true };
+  }
+
+  // Patterns tried in order of specificity:
+  // "3 x 200g block feta"  →  qty=3, name="200g block feta"
+  // "2x loaves"            →  qty=2, name="loaves"
+  // "x2 loaves"            →  qty=2, name="loaves"
+  // "6–8 sausages"         →  qty="6–8", name="sausages"  (range)
+  // "3 pot yoghurt"        →  qty=3, name="pot yoghurt"
+  // "1 jar kimchi"         →  qty=1 — but only strip if followed by a unit/word
+  // "Fresh basil"          →  no qty
+
+  const patterns = [
+    // "3 x 200g ..."  or  "3x ..."
+    [/^(\d+)\s*[xX]\s+(.+)/, (m) => ({ qty: parseInt(m[1]), name: m[2] })],
+    // "x3 ..."
+    [/^[xX]\s*(\d+)\s+(.+)/, (m) => ({ qty: parseInt(m[1]), name: m[2] })],
+    // "6–8 ..." or "6-8 ..." (range — keep as string)
+    [/^(\d+\s*[–\-]\s*\d+)\s+(.+)/, (m) => ({ qty: m[1].replace(/\s/g,''), name: m[2] })],
+    // plain leading number: "3 pot yoghurt" / "2 salmon fillets" / "1 jar kimchi"
+    [/^(\d+)\s+(.+)/, (m) => ({ qty: parseInt(m[1]), name: m[2] })],
+  ];
+
+  for (const [regex, fn] of patterns) {
+    const m = name.match(regex);
+    if (m) {
+      const result = fn(m);
+      // Don't treat a leading "1" before a very short word as a qty if it looks like
+      // part of the name — e.g. avoid stripping from "1st" etc.
+      name = result.name.trim();
+      qty = result.qty;
+      break;
+    }
+  }
+
+  return { qty, name, isHeader: false };
+}
+
+function parseItemsFromText(raw) {
+  const items = [];
+  const lines = raw.split(/\n/);
+  for (let line of lines) {
+    // Strip leading bullets/dashes but NOT digits (digits are quantities)
+    line = line.replace(/^[\s\-\u2022\*]+/, '').trim();
+    if (!line) continue;
+
+    // Check if this is a category header (emoji prefix, or ALL CAPS short line, or ends with ":")
+    const { isHeader } = extractQty(line);
+    if (isHeader) continue;
+    if (/^[A-Z\s&\/]{2,30}:?\s*$/.test(line)) continue; // e.g. "DAIRY:" or "Fish"
+    if (line.endsWith(':') && line.length < 40) continue;
+
+    // Split on commas only if the line doesn't contain a quantity pattern
+    const hasQty = /^\d|^\d+\s*[xX]|\bx\s*\d/i.test(line);
+    const sublines = hasQty ? [line] : line.split(',');
+    for (let sub of sublines) {
+      sub = sub.trim();
+      if (sub) items.push(sub);
+    }
+  }
+  return items;
+}
+
+// ================================================================
+// TABS
+// ================================================================
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+  document.getElementById(tab + '-view').classList.add('active');
+  document.querySelectorAll('.tab-bar button')[{list:0,aisles:1,data:2,import:3}[tab]].classList.add('active');
+  renderAll();
+}
+
+function renderAll() {
+  renderStoreSelect();
+  if (currentTab === 'list')   renderList();
+  if (currentTab === 'aisles') renderAisles();
+  if (currentTab === 'data')   renderDataView();
+  if (currentTab === 'import') { /* static */ }
+}
+
+// ================================================================
+// STORE SELECT
+// ================================================================
+function renderStoreSelect() {
+  const sel = document.getElementById('store-select');
+  sel.innerHTML = state.stores.map(s =>
+    `<option value="${s.id}" ${s.id === state.activeStoreId ? 'selected' : ''}>${escHtml(s.name)}</option>`
+  ).join('');
+}
+
+// ================================================================
+// LIST VIEW
+// ================================================================
+function populateCatSelect() {
+  const sel = document.getElementById('cat-select');
+  sel.innerHTML = '<option value="">Auto-sort</option>' +
+    activeStore().aisles.map(a => `<option value="${a.id}">${escHtml(a.name)}</option>`).join('') +
+    '<option value="0">Uncategorised</option>';
+}
+
+function addItem() {
+  const input = document.getElementById('item-input');
+  const catSel = document.getElementById('cat-select');
+  const name = input.value.trim();
+  if (!name) return;
+  const aisleId = catSel.value !== '' ? (parseInt(catSel.value) || null) : categoriseItem(name);
+  const { qty, name: cleanName } = extractQty(name);
+  state.items.push({ id: state.nextItemId++, name: cleanName, qty: qty || 1, aisleId, done: false });
+  input.value = ''; catSel.value = '';
+  save(); renderList(); input.focus();
+}
+
+function toggleItem(id) {
+  const item = state.items.find(i => i.id === id);
+  if (item) item.done = !item.done;
+  save(); renderList();
+}
+
+let lastDeleted = null;
+
+function deleteItem(id) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  lastDeleted = { item: JSON.parse(JSON.stringify(item)), index: state.items.indexOf(item) };
+  state.items = state.items.filter(i => i.id !== id);
+  save(); renderList();
+  showUndoToast();
+}
+
+function undoDelete() {
+  if (!lastDeleted) return;
+  state.items.splice(lastDeleted.index, 0, lastDeleted.item);
+  lastDeleted = null;
+  save(); renderList();
+  hideUndoToast();
+}
+
+function showUndoToast() {
+  let toast = document.getElementById('undo-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'undo-toast';
+    document.body.appendChild(toast);
+  }
+  // Always rebuild so the button onclick closure is fresh
+  toast.style.cssText = 'position:fixed;bottom:140px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 8px 12px 18px;border-radius:24px;font-size:0.85rem;z-index:9999;white-space:nowrap;display:flex;align-items:center;gap:12px;transition:opacity 0.3s;box-shadow:0 4px 20px rgba(0,0,0,0.35)';
+  toast.innerHTML = '<span>Item removed</span><button id="undo-btn" style="background:var(--accent);color:white;border:none;border-radius:14px;padding:7px 16px;font-family:Syne,sans-serif;font-weight:700;font-size:0.82rem;cursor:pointer;touch-action:manipulation">Undo</button>';
+  toast.style.opacity = '1';
+  // Attach listener directly — avoids inline onclick scope issues
+  document.getElementById('undo-btn').addEventListener('click', function(e) {
+    e.stopPropagation();
+    undoDelete();
+  });
+  clearTimeout(toast._t);
+  toast._t = setTimeout(hideUndoToast, 5000);
+}
+
+function hideUndoToast() {
+  const toast = document.getElementById('undo-toast');
+  if (toast) toast.style.opacity = '0';
+  lastDeleted = null;
+}
+
+function clearDone() {
+  state.items = state.items.filter(i => !i.done);
+  save(); renderList();
+}
+
+function renderList() {
+  populateCatSelect();
+  const store = activeStore();
+  const container = document.getElementById('list-container');
+  const total = state.items.length;
+  const done  = state.items.filter(i => i.done).length;
+
+  document.getElementById('progress-label').textContent = `${done} of ${total} done`;
+  document.getElementById('progress-fill').style.width = total ? (done/total*100)+'%' : '0%';
+  document.getElementById('summary-left').textContent = total - done;
+
+  if (!total) {
+    container.innerHTML = `<div class="empty-state">Your list is empty.<br>Add items above — they'll be sorted<br>into aisle order automatically.</div>`;
+    return;
+  }
+
+  const groups = {};
+  store.aisles.forEach(a => { groups[a.id] = { aisle: a, items: [] }; });
+  groups[0] = { aisle: { name: 'Other / Uncategorised', id: 0 }, items: [] };
+
+  state.items.forEach(item => {
+    const key = item.aisleId ?? 0;
+    if (groups[key]) groups[key].items.push(item);
+    else groups[0].items.push(item);
+  });
+
+  let html = '';
+  [...store.aisles.map(a => a.id), 0].forEach((key, idx) => {
+    const g = groups[key];
+    if (!g || !g.items.length) return;
+    html += `<div class="aisle-group">
+      <div class="aisle-label"><span class="aisle-num">${idx+1}</span>${escHtml(g.aisle.name)}</div>`;
+    g.items.forEach(item => {
+      const qtyBadge = item.qty ? `<span class="item-qty">${typeof item.qty === 'string' ? item.qty : item.qty > 1 ? item.qty + '\u00d7' : ''}</span>` : '';
+      html += `<div class="item-row ${item.done?'done':''}">
+        <input type="checkbox" ${item.done?'checked':''} onchange="toggleItem(${item.id})">
+        <span class="item-name">${escHtml(item.name)}</span>
+        ${qtyBadge}
+        <button class="del-btn" onclick="event.stopPropagation();deleteItem(${item.id})">✕</button>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+// ================================================================
+// AISLES VIEW
+// ================================================================
+function addAisle() {
+  const input = document.getElementById('aisle-name-input');
+  const name = input.value.trim();
+  if (!name) return;
+  const store = activeStore();
+  store.aisles.push({ id: store.nextAisleId++, name, cats: [] });
+  input.value = '';
+  save(); renderAisles();
+}
+
+function moveAisle(idx, dir) {
+  const store = activeStore();
+  const n = idx + dir;
+  if (n < 0 || n >= store.aisles.length) return;
+  [store.aisles[idx], store.aisles[n]] = [store.aisles[n], store.aisles[idx]];
+  save(); renderAisles();
+}
+
+function moveAisleToPos(fromIdx, rawVal, inputEl) {
+  const store = activeStore();
+  const n = store.aisles.length;
+  let toPos = parseInt(rawVal);
+  if (isNaN(toPos)) { if (inputEl) inputEl.value = fromIdx + 1; return; }
+  toPos = Math.max(1, Math.min(n, toPos)) - 1;
+  if (toPos === fromIdx) { if (inputEl) inputEl.value = fromIdx + 1; return; }
+  const [aisle] = store.aisles.splice(fromIdx, 1);
+  store.aisles.splice(toPos, 0, aisle);
+  save(); renderAisles();
+}
+
+// ── Touch + Mouse drag-and-drop for aisles ──────────────────────────────
+let dragSrcIdx = null;
+
+function initAisleDrag() {
+  const container = document.getElementById('aisle-config-list');
+  if (!container) return;
+  const items = [...container.querySelectorAll('.aisle-config-item')];
+
+  items.forEach(item => {
+    // Mouse drag events on the handle only
+    const handle = item.querySelector('.drag-handle');
+    if (handle) {
+      handle.addEventListener('mousedown', () => { item.setAttribute('draggable', 'true'); });
+      handle.addEventListener('mouseup',   () => { item.setAttribute('draggable', 'false'); });
+    }
+
+    item.addEventListener('dragstart', e => {
+      dragSrcIdx = parseInt(item.dataset.idx);
+      setTimeout(() => item.classList.add('dragging'), 0);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    item.addEventListener('dragend', () => {
+      item.classList.remove('dragging');
+      items.forEach(i => i.classList.remove('drag-over'));
+      dragSrcIdx = null;
+    });
+    item.addEventListener('dragover', e => {
+      e.preventDefault();
+      const toIdx = parseInt(item.dataset.idx);
+      if (toIdx !== dragSrcIdx) {
+        items.forEach(i => i.classList.remove('drag-over'));
+        item.classList.add('drag-over');
+      }
+    });
+    item.addEventListener('drop', e => {
+      e.preventDefault();
+      const toIdx = parseInt(item.dataset.idx);
+      items.forEach(i => i.classList.remove('drag-over'));
+      if (dragSrcIdx !== null && dragSrcIdx !== toIdx) {
+        moveAisleToPos(dragSrcIdx, toIdx + 1, null);
+      }
+    });
+
+    // Touch drag via handle
+    if (!handle) return;
+    let touchStartY = 0, ghost = null, origTop = 0;
+
+    handle.addEventListener('touchstart', e => {
+      e.stopPropagation();
+      dragSrcIdx = parseInt(item.dataset.idx);
+      touchStartY = e.touches[0].clientY;
+      origTop = item.getBoundingClientRect().top;
+
+      ghost = item.cloneNode(true);
+      ghost.style.cssText = [
+        'position:fixed',
+        'left:' + item.getBoundingClientRect().left + 'px',
+        'top:' + origTop + 'px',
+        'width:' + item.offsetWidth + 'px',
+        'opacity:0.9',
+        'z-index:9999',
+        'pointer-events:none',
+        'box-shadow:0 8px 28px rgba(0,0,0,0.25)',
+        'border-radius:8px',
+        'background:var(--card)',
+        'transition:none'
+      ].join(';');
+      document.body.appendChild(ghost);
+      item.style.opacity = '0.25';
+    }, { passive: true });
+
+    handle.addEventListener('touchmove', e => {
+      if (!ghost) return;
+      e.preventDefault();
+      const dy = e.touches[0].clientY - touchStartY;
+      ghost.style.top = (origTop + dy) + 'px';
+
+      const touchY = e.touches[0].clientY;
+      items.forEach(i => {
+        i.classList.remove('drag-over');
+        const r = i.getBoundingClientRect();
+        if (touchY >= r.top && touchY <= r.bottom && i !== item) {
+          i.classList.add('drag-over');
+        }
+      });
+    }, { passive: false });
+
+    handle.addEventListener('touchend', () => {
+      if (ghost) { document.body.removeChild(ghost); ghost = null; }
+      item.style.opacity = '';
+
+      const overEl = container.querySelector('.aisle-config-item.drag-over');
+      items.forEach(i => i.classList.remove('drag-over'));
+
+      if (overEl && dragSrcIdx !== null) {
+        const toIdx = parseInt(overEl.dataset.idx);
+        if (toIdx !== dragSrcIdx) moveAisleToPos(dragSrcIdx, toIdx + 1, null);
+      }
+      dragSrcIdx = null;
+    });
+  });
+}
+
+function deleteAisle(idx) {
+  const store = activeStore();
+  if (!confirm(`Remove aisle "${store.aisles[idx].name}"?`)) return;
+  const aid = store.aisles[idx].id;
+  state.items.forEach(i => { if (i.aisleId === aid) i.aisleId = null; });
+  store.aisles.splice(idx, 1);
+  save(); renderAisles();
+}
+
+function addCategory(aisleIdx, inputId) {
+  const el = document.getElementById(inputId);
+  const cat = el.value.trim().toLowerCase();
+  if (!cat) return;
+  const store = activeStore();
+  if (!store.aisles[aisleIdx].cats.includes(cat)) {
+    store.aisles[aisleIdx].cats.push(cat);
+    save(); renderAisles();
+  } else {
+    el.value = '';
+  }
+}
+
+function removeCategory(aisleIdx, catIdx) {
+  activeStore().aisles[aisleIdx].cats.splice(catIdx, 1);
+  save(); renderAisles();
+}
+
+function toggleAisleExpand(id) {
+  expandedAisles[id] = !expandedAisles[id];
+  renderAisles();
+}
+
+function saveAisleName(aisleId, idx) {
+  const input = document.getElementById('rename-' + aisleId);
+  if (!input) return;
+  const name = input.value.trim();
+  if (!name) return;
+  const store = activeStore();
+  if (store.aisles[idx] && store.aisles[idx].id === aisleId) {
+    store.aisles[idx].name = name;
+    save();
+    // Update the header label without re-rendering (keeps expanded state clean)
+    const header = document.querySelector('[data-header-id="' + aisleId + '"] .aisle-config-name');
+    if (header) header.textContent = name;
+    populateCatSelect();
+    renderStoreSelect();
+  }
+}
+
+function renderAisles() {
+  const store = activeStore();
+  document.getElementById('active-store-name').textContent = store.name;
+  const container = document.getElementById('aisle-config-list');
+
+  if (!store.aisles.length) {
+    container.innerHTML = `<div class="empty-state">No aisles yet. Add one above.</div>`;
+    return;
+  }
+
+  container.innerHTML = store.aisles.map((aisle, idx) => {
+    const expanded = !!expandedAisles[aisle.id];
+    const catTags = aisle.cats.map((cat, ci) =>
+      `<span class="cat-tag">${escHtml(cat)}<button class="cat-tag-del" onclick="removeCategory(${idx},${ci})">✕</button></span>`
+    ).join('');
+    const inputId = 'cat-input-' + idx;
+
+    return `<div class="aisle-config-item" data-aisle-id="${aisle.id}" data-idx="${idx}">
+      <div class="aisle-config-header" onclick="toggleAisleExpand(${aisle.id})">
+        <div class="drag-handle" onclick="event.stopPropagation()" title="Hold and drag to reorder">
+          <span></span><span></span><span></span>
+        </div>
+        <input class="pos-input" type="number" min="1" max="${store.aisles.length}"
+          value="${idx+1}" title="Type a position number and press Enter"
+          onclick="event.stopPropagation()"
+          onkeydown="event.stopPropagation();if(event.key==='Enter'){moveAisleToPos(${idx},this.value,this);this.blur()}"
+          onblur="moveAisleToPos(${idx},this.value,this)">
+        <div class="aisle-config-name">${escHtml(aisle.name)}</div>
+        <button class="del-aisle-btn" onclick="event.stopPropagation();deleteAisle(${idx})">✕</button>
+        <span style="color:var(--muted);font-size:0.78rem;margin-left:2px">${expanded?'▴':'▾'}</span>
+      </div>
+      ${expanded ? `<div class="aisle-expanded-body">
+        <div class="aisle-rename-row">
+          <label class="rename-label">Rename aisle</label>
+          <div class="rename-row-inner">
+            <input class="aisle-rename-input" id="rename-${aisle.id}" value="${escHtml(aisle.name)}"
+              onkeydown="if(event.key==='Enter'){saveAisleName(${aisle.id},${idx});event.preventDefault()}">
+            <button class="rename-save-btn" onclick="saveAisleName(${aisle.id},${idx})">Save</button>
+          </div>
+        </div>
+        <div class="aisle-config-cats">Keywords — items containing these words auto-sort here:</div>
+        <div class="select-bar">
+          <span class="select-bar-label" id="sel-label-${aisle.id}">
+            ${aisle.cats.length} keyword${aisle.cats.length!==1?'s':''}
+          </span>
+          <button class="btn-select-mode" onclick="event.stopPropagation();enterSelectMode(${aisle.id})">Select</button>
+        </div>
+        <div class="categories-tag-list" id="tag-list-${aisle.id}">
+          ${aisle.cats.length
+            ? aisle.cats.map((cat,ci)=>`<span class="cat-tag" data-idx="${ci}" onclick="event.stopPropagation()">${escHtml(cat)}<button class="cat-tag-del" onclick="event.stopPropagation();removeCategory(${idx},${ci})">✕</button></span>`).join('')
+            : '<span style="color:var(--muted);font-size:0.7rem">No keywords yet</span>'
+          }
+        </div>
+        <div class="add-cat-row">
+          <input type="text" placeholder="Add keyword…" id="${inputId}"
+            onkeydown="if(event.key==='Enter'){addCategory(${idx},'${inputId}')}">
+          <button onclick="addCategory(${idx},'${inputId}')">+</button>
+        </div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  initAisleDrag();
+}
+
+// ================================================================
+// KEYWORD SELECT & MOVE
+// ================================================================
+let selectModeAisleId = null;
+let selectedCats = new Set(); // indices of selected cats
+
+function enterSelectMode(aisleId) {
+  selectModeAisleId = aisleId;
+  selectedCats = new Set();
+  const store = activeStore();
+  const aisle = store.aisles.find(a => a.id === aisleId);
+  if (!aisle) return;
+  const aisleIdx = store.aisles.indexOf(aisle);
+
+  const tagList = document.getElementById('tag-list-' + aisleId);
+  const selBar = tagList.previousElementSibling; // .select-bar
+
+  // Make tags selectable
+  tagList.querySelectorAll('.cat-tag').forEach(tag => {
+    tag.classList.add('selectable');
+    tag.onclick = (e) => {
+      e.stopPropagation();
+      const ci = parseInt(tag.dataset.idx);
+      if (selectedCats.has(ci)) { selectedCats.delete(ci); tag.classList.remove('selected'); }
+      else { selectedCats.add(ci); tag.classList.add('selected'); }
+      updateSelectBar(aisleId);
+    };
+  });
+
+  // Replace select bar content
+  selBar.innerHTML = `
+    <span class="select-bar-label" id="sel-label-${aisleId}">0 selected</span>
+    <button class="btn-move" id="move-btn-${aisleId}" onclick="event.stopPropagation();openMoveModal(${aisleId})" disabled>Move to…</button>
+    <button class="btn-cancel-sel" onclick="event.stopPropagation();exitSelectMode(${aisleId})">Done</button>
+  `;
+}
+
+function updateSelectBar(aisleId) {
+  const label = document.getElementById('sel-label-' + aisleId);
+  const moveBtn = document.getElementById('move-btn-' + aisleId);
+  if (label) label.textContent = selectedCats.size + ' selected';
+  if (moveBtn) moveBtn.disabled = selectedCats.size === 0;
+}
+
+function exitSelectMode(aisleId) {
+  selectModeAisleId = null;
+  selectedCats = new Set();
+  renderAisles();
+}
+
+function openMoveModal(fromAisleId) {
+  if (selectedCats.size === 0) return;
+  const store = activeStore();
+  const fromAisle = store.aisles.find(a => a.id === fromAisleId);
+  if (!fromAisle) return;
+
+  const selectedWords = [...selectedCats].map(i => fromAisle.cats[i]);
+
+  document.getElementById('move-modal-sub').textContent =
+    `Moving ${selectedWords.length} keyword${selectedWords.length!==1?'s':''} from "${fromAisle.name}"`;
+  document.getElementById('move-modal-tags').innerHTML =
+    selectedWords.map(w => `<span class="move-modal-tag">${escHtml(w)}</span>`).join('');
+
+  const aislesEl = document.getElementById('move-modal-aisles');
+  aislesEl.innerHTML = store.aisles
+    .filter(a => a.id !== fromAisleId)
+    .map((a, displayIdx) => {
+      const realIdx = store.aisles.indexOf(a);
+      return `<div class="move-aisle-option" onclick="confirmMove(${fromAisleId},${a.id})">
+        <div class="aisle-order-badge">${realIdx+1}</div>
+        <span>${escHtml(a.name)}</span>
+      </div>`;
+    }).join('');
+
+  document.getElementById('move-modal-overlay').classList.add('open');
+}
+
+function closeMoveModal(e) {
+  if (e && e.target !== document.getElementById('move-modal-overlay')) return;
+  document.getElementById('move-modal-overlay').classList.remove('open');
+}
+
+function confirmMove(fromAisleId, toAisleId) {
+  const store = activeStore();
+  const fromAisle = store.aisles.find(a => a.id === fromAisleId);
+  const toAisle   = store.aisles.find(a => a.id === toAisleId);
+  if (!fromAisle || !toAisle) return;
+
+  // Collect words to move (sorted descending so splice indices stay valid)
+  const indices = [...selectedCats].sort((a,b) => b - a);
+  const words = indices.map(i => fromAisle.cats[i]);
+
+  // Remove from source
+  indices.forEach(i => fromAisle.cats.splice(i, 1));
+
+  // Add to destination (avoid duplicates)
+  words.forEach(w => { if (!toAisle.cats.includes(w)) toAisle.cats.push(w); });
+
+  save();
+  document.getElementById('move-modal-overlay').classList.remove('open');
+  selectModeAisleId = null;
+  selectedCats = new Set();
+  renderAisles();
+
+  // Re-expand both aisles so user can see the result
+  expandedAisles[fromAisleId] = true;
+  expandedAisles[toAisleId]   = true;
+  renderAisles();
+
+  showToast(`Moved ${words.length} keyword${words.length!==1?'s':''} to "${toAisle.name}"`);
+}
+
+// ================================================================
+// DATA VIEW
+// ================================================================
+function renderDataView() {
+  document.getElementById('store-list').innerHTML = state.stores.map(s => `
+    <div class="store-list-item ${s.id === state.activeStoreId ? 'active-store' : ''}">
+      <div class="store-list-top">
+        <span class="store-list-name">${escHtml(s.name)}</span>
+        ${s.id === state.activeStoreId
+          ? '<span class="store-active-badge">Active</span>'
+          : `<button class="store-switch-btn" onclick="switchStore('${s.id}')">Switch</button>`}
+        ${state.stores.length > 1
+          ? `<button class="store-del-btn" title="Delete" onclick="deleteStore('${s.id}')">🗑</button>`
+          : ''}
+      </div>
+      <div class="store-rename-row">
+        <input class="store-rename-input" id="srename-${s.id}" value="${escHtml(s.name)}" placeholder="Store name…"
+          onkeydown="if(event.key==='Enter')renameStore('${s.id}')">
+        <button class="rename-save-btn" onclick="renameStore('${s.id}')">Rename</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renameStore(id) {
+  const input = document.getElementById('srename-' + id);
+  const name = input.value.trim();
+  if (!name) return;
+  const store = state.stores.find(s => s.id === id);
+  if (!store) return;
+  store.name = name;
+  save();
+  renderStoreSelect();
+  renderDataView();
+  if (currentTab === 'aisles') renderAisles();
+}
+
+function doExport() {
+  document.getElementById('export-box').value = JSON.stringify(state, null, 2);
+}
+
+function copyExport() {
+  const box = document.getElementById('export-box');
+  if (!box.value) doExport();
+  const text = box.value;
+  const msg = document.getElementById('copied-msg');
+
+  const showCopied = () => {
+    msg.style.display = 'inline';
+    setTimeout(() => msg.style.display = 'none', 2500);
+  };
+
+  // Modern clipboard API (works on HTTPS / some local file contexts)
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(showCopied).catch(() => fallbackCopy(text, showCopied));
+  } else {
+    fallbackCopy(text, showCopied);
+  }
+}
+
+function fallbackCopy(text, onSuccess) {
+  // Select the textarea directly — works in all browsers including local files
+  const box = document.getElementById('export-box');
+  box.focus();
+  box.select();
+  box.setSelectionRange(0, text.length); // mobile Safari
+  try {
+    const ok = document.execCommand('copy');
+    if (ok && onSuccess) onSuccess();
+    else alert('Auto-copy failed. Please long-press the text above and choose Copy.');
+  } catch(e) {
+    alert('Auto-copy failed. Please long-press the text above and choose Copy.');
+  }
+}
+
+function doImport() {
+  const raw = document.getElementById('import-box').value.trim();
+  if (!raw) { alert('Paste your exported save first.'); return; }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed.stores || !Array.isArray(parsed.stores) || !parsed.stores.length) {
+      throw new Error('Missing stores array — is this a Trolley Route save file?');
+    }
+    if (!confirm('This will replace all your current data with the imported save. Continue?')) return;
+    state = parsed;
+    save();
+    expandedAisles = {};
+    document.getElementById('import-box').value = '';
+    renderAll();
+    alert('✓ Import successful!');
+  } catch(e) {
+    alert('Import failed.\n\n' + e.message);
+  }
+}
+
+// ================================================================
+// UTILS
+// ================================================================
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ================================================================
+// IMPORT FROM TEXT
+// ================================================================
+
+function importFromText() {
+  const raw = document.getElementById('paste-input').value.trim();
+  if (!raw) return;
+  const parsed = parseItemsFromText(raw);
+  if (!parsed.length) return;
+  let added = 0;
+  for (const raw of parsed) {
+    if (!raw) continue;
+    const { qty, name, isHeader } = extractQty(raw);
+    if (isHeader) continue;
+    const aisleId = categoriseItem(name);
+    state.items.push({ id: state.nextItemId++, name, qty: qty || null, aisleId, done: false });
+    added++;
+  }
+  save();
+  document.getElementById('paste-input').value = '';
+  switchTab('list');
+  showToast('Added ' + added + ' item' + (added !== 1 ? 's' : '') + ' to your list');
+}
+
+// ================================================================
+// IMPORT FROM PHOTO
+// ================================================================
+let scannedItems = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+  const drop = document.getElementById('photo-drop');
+  if (!drop) return;
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault();
+    drop.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        showPhotoPreview(ev.target.result);
+        scanPhoto(ev.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+});
+
+function handlePhotoSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    showPhotoPreview(e.target.result);
+    scanPhoto(e.target.result);
+  };
+  reader.readAsDataURL(file);
+}
+
+function showPhotoPreview(dataUrl) {
+  const preview = document.getElementById('photo-preview');
+  preview.src = dataUrl;
+  preview.style.display = 'block';
+  document.getElementById('photo-placeholder').style.display = 'none';
+}
+
+// Pre-process image: resize to optimal resolution and boost contrast for OCR
+async function prepareImageForOCR(dataUrl) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      // Target longest edge 1600px — enough detail without being huge
+      const MAX = 1600;
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (Math.max(w, h) > MAX) {
+        if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+        else       { w = Math.round(w * MAX / h); h = MAX; }
+      }
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // Draw image
+      ctx.drawImage(img, 0, 0, w, h);
+
+      // Boost contrast: increase contrast and convert to greyscale
+      // This helps with faint pencil, coloured paper, shadows
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const d = imageData.data;
+      const contrast = 1.4; // 40% contrast boost
+      const intercept = 128 * (1 - contrast);
+      for (let i = 0; i < d.length; i += 4) {
+        // Greyscale
+        const grey = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+        // Apply contrast
+        const val = Math.min(255, Math.max(0, contrast * grey + intercept));
+        d[i] = d[i+1] = d[i+2] = val;
+      }
+      ctx.putImageData(imageData, 0, 0);
+
+      // Export as JPEG quality 0.92
+      resolve(canvas.toDataURL('image/jpeg', 0.92));
+    };
+    img.src = dataUrl;
+  });
+}
+
+async function scanPhoto(dataUrl) {
+  const statusEl = document.getElementById('scan-status');
+  const previewEl = document.getElementById('scan-preview');
+  const scanBtn  = document.getElementById('scan-btn');
+  const rescanBtn = document.getElementById('rescan-btn');
+  statusEl.style.display = 'flex';
+  statusEl.innerHTML = '<div class="spinner"></div> Preparing image…';
+  previewEl.style.display = 'none';
+  scanBtn.style.display = 'none';
+  rescanBtn.style.display = 'none';
+  scannedItems = [];
+
+  // Pre-process for better OCR
+  statusEl.innerHTML = '<div class="spinner"></div> Reading your list…';
+  const processedDataUrl = await prepareImageForOCR(dataUrl);
+  const [meta, base64] = processedDataUrl.split(',');
+
+  try {
+    // Pass 1: ask Claude to transcribe exactly what it sees, line by line
+    const pass1 = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
+            { type: 'text', text: `This is a photo of a handwritten or printed shopping list. Your only job right now is to transcribe every line of text you can see, exactly as written — do not interpret or reformat anything yet.
+
+Rules:
+- Work top to bottom, one line per output line
+- Include ALL text: headings, quantities, scribbles, crossed out items, partial words
+- For lined/ruled paper: read between the lines, ignore the lines themselves
+- For angled or shadowed photos: do your best, mark uncertain characters with a ? e.g. "m?lk"
+- Numbered or bulleted items: include the number/bullet then the text
+- Blank lines: skip them
+- If something is truly illegible: write [illegible]
+
+Output ONLY the raw transcription, nothing else.` }
+          ]
+        }]
+      })
+    });
+    const p1data = await pass1.json();
+    if (p1data.error) throw new Error('API error (pass 1): ' + (p1data.error.message || JSON.stringify(p1data.error)));
+    window._lastScanRaw = JSON.stringify(p1data, null, 2);
+    const transcription = (p1data.content.find(b => b.type === 'text') || {}).text || '';
+    if (!transcription.trim()) throw new Error('Pass 1 returned no text — image may be unreadable or API key missing');
+
+    statusEl.innerHTML = '<div class="spinner"></div> Extracting items…';
+
+    // Pass 2: send transcription as text to extract clean item list
+    const pass2 = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        messages: [{
+          role: 'user',
+          content: [{ type: 'text', text: `Here is a raw transcription of a handwritten shopping list:
+
+<transcription>
+${transcription}
+</transcription>
+
+Now extract the shopping items from this transcription. Rules:
+- Return a JSON array of strings, one item per entry
+- Include quantities as part of the item string (e.g. "2 pints milk", "x3 tins tomatoes")
+- Expand obvious shorthand: "choc" → "chocolate", "tom" → "tomatoes", "spag" → "spaghetti"
+- Fix obvious OCR errors using grocery context: "m?lk" → "milk", "eg9s" → "eggs"
+- Skip category headers/labels (e.g. "Dairy", "Meat", "Veg", "FRUIT & VEG:")
+- Skip crossed-out items if you can tell they're struck through
+- If a word has [illegible] and you can guess from context, make a best guess
+- Do NOT skip items just because they're hard to read — include your best interpretation
+
+Return ONLY the raw JSON array, no markdown fences, no explanation.
+Example: ["2 pints milk","chicken breasts","6 eggs","tin chopped tomatoes","fresh basil","toilet cleaner"]` }]
+        }]
+      })
+    });
+    const p2data = await pass2.json();
+    if (p2data.error) throw new Error('API error (pass 2): ' + (p2data.error.message || JSON.stringify(p2data.error)));
+    window._lastScanRaw = JSON.stringify(p2data, null, 2);
+    const text = (p2data.content.find(b => b.type === 'text') || {}).text || '[]';
+    const clean = text.replace(/^```[a-z]*\n?|```$/gm, '').trim();
+    scannedItems = JSON.parse(clean);
+    if (!scannedItems.length) throw new Error('No items found');
+
+    const store = activeStore();
+    previewEl.innerHTML = scannedItems.map(function(name) {
+      const aisleId = categoriseItem(name);
+      const aisle = store.aisles.find(a => a.id === aisleId);
+      const label = aisle ? aisle.name : 'Uncategorised';
+      return '<div class="scan-preview-item"><span class="scan-preview-aisle">' + escHtml(label) + '</span><span>' + escHtml(name) + '</span></div>';
+    }).join('');
+
+    statusEl.innerHTML = '&#10003; Found ' + scannedItems.length + ' item' + (scannedItems.length !== 1 ? 's' : '') + ' — check below then tap Add';
+    previewEl.style.display = 'block';
+    scanBtn.style.display = 'block';
+    rescanBtn.style.display = 'block';
+  } catch(err) {
+    console.error('Scan error:', err);
+    const errMsg = err && err.message ? err.message : String(err);
+    const raw = window._lastScanRaw || '';
+    const debugHtml = raw
+      ? `<details style="margin-top:8px"><summary style="font-size:0.7rem;cursor:pointer;color:var(--muted)">Tap to see API response (for debugging)</summary><pre style="font-size:0.62rem;white-space:pre-wrap;word-break:break-all;margin-top:6px;padding:6px;background:var(--bg);border-radius:4px;max-height:200px;overflow-y:auto">${escHtml(raw.slice(0,3000))}</pre></details>`
+      : '<div style="font-size:0.7rem;color:var(--muted);margin-top:4px">No API response received — the request may have been blocked or failed to reach the server.</div>';
+    statusEl.innerHTML = `⚠️ Scan failed: <span style="font-size:0.72rem;opacity:0.8">${escHtml(errMsg)}</span>${debugHtml}`;
+    rescanBtn.style.display = 'block';
+  }
+}
+
+function confirmScan() {
+  if (!scannedItems.length) return;
+  for (const raw of scannedItems) {
+    const {qty, name} = extractQty(raw);
+    state.items.push({ id: state.nextItemId++, name, qty, aisleId: categoriseItem(name), done: false });
+  }
+  save();
+  const count = scannedItems.length;
+  resetScan();
+  switchTab('list');
+  showToast('Added ' + count + ' item' + (count !== 1 ? 's' : '') + ' to your list');
+}
+
+function resetScan() {
+  scannedItems = [];
+  document.getElementById('photo-input').value = '';
+  document.getElementById('photo-preview').style.display = 'none';
+  document.getElementById('photo-placeholder').style.display = 'block';
+  document.getElementById('scan-status').style.display = 'none';
+  document.getElementById('scan-preview').style.display = 'none';
+  document.getElementById('scan-btn').style.display = 'none';
+  document.getElementById('rescan-btn').style.display = 'none';
+}
+
+function showToast(msg) {
+  let toast = document.getElementById('toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.style.cssText = 'position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:0.82rem;z-index:999;white-space:nowrap;transition:opacity 0.4s';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.opacity = '1';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function() { toast.style.opacity = '0'; }, 2500);
+}
+
+// ================================================================
+// REPAIR TOOLS
+// ================================================================
+function repairDuplicateAisleIds() {
+  const log = [];
+  let totalFixed = 0;
+
+  for (const store of state.stores) {
+    const seenIds = new Map(); // id → first aisle index
+    const fixes = []; // { oldId, newId, aisleName }
+
+    store.aisles.forEach((aisle, idx) => {
+      if (seenIds.has(aisle.id)) {
+        // Duplicate — assign a fresh unique ID
+        const newId = Date.now() + Math.floor(Math.random() * 100000);
+        fixes.push({ oldId: aisle.id, newId, aisleName: aisle.name, idx });
+        aisle.id = newId;
+      } else {
+        seenIds.set(aisle.id, idx);
+      }
+    });
+
+    if (fixes.length) {
+      totalFixed += fixes.length;
+      for (const fix of fixes) {
+        log.push(`Store "${store.name}": aisle "${fix.aisleName}" had duplicate ID → reassigned.`);
+        // Re-point any items that were assigned to the old duplicate id
+        // Items pointing to the old id that resolved to the FIRST aisle stay as-is.
+        // Items pointing to old id that actually belong to the duplicate get new id.
+        // Since we can't know which is "correct", we reassign items to the first matched aisle
+        // (the non-duplicate), which is the safest default. User can manually move if needed.
+      }
+    } else {
+      log.push(`Store "${store.name}": no duplicate IDs found.`);
+    }
+
+    // Also re-stamp nextAisleId to be safely above all current IDs
+    const maxId = Math.max(...store.aisles.map(a => a.id));
+    if (store.nextAisleId <= maxId) {
+      store.nextAisleId = maxId + 1;
+      log.push(`Store "${store.name}": nextAisleId reset to ${store.nextAisleId}.`);
+    }
+  }
+
+  // Also fix any items pointing to aisle IDs that don't exist in their store
+  const validIds = new Set(activeStore().aisles.map(a => a.id));
+  let orphaned = 0;
+  for (const item of state.items) {
+    if (item.aisleId !== null && item.aisleId !== undefined && !validIds.has(item.aisleId)) {
+      item.aisleId = null;
+      orphaned++;
+    }
+  }
+  if (orphaned) log.push(`${orphaned} item(s) had orphaned aisle IDs → moved to Uncategorised.`);
+
+  save();
+  renderAll();
+
+  const logEl = document.getElementById('repair-log');
+  logEl.innerHTML = log.map(l => `<div>→ ${l}</div>`).join('');
+  logEl.style.display = 'block';
+
+  const statusEl = document.getElementById('repair-status');
+  if (totalFixed > 0) {
+    statusEl.innerHTML = `<strong style="color:var(--accent)">Fixed ${totalFixed} duplicate aisle ID(s).</strong> Your layout should now display correctly.`;
+  } else {
+    statusEl.innerHTML = `<strong style="color:var(--green)">✓ No duplicate IDs found.</strong> If the issue persists, try exporting your data, then re-importing it.`;
+  }
+}
+
+// ================================================================
+// INIT
+// ================================================================
+renderStoreSelect();
+renderList();
+</script>
+<div class="move-modal-overlay" id="move-modal-overlay" onclick="closeMoveModal(event)">
+  <div class="move-modal" id="move-modal">
+    <h3>Move keywords to…</h3>
+    <div class="move-modal-sub" id="move-modal-sub"></div>
+    <div class="move-modal-tags" id="move-modal-tags"></div>
+    <div id="move-modal-aisles"></div>
+    <button class="move-modal-cancel" onclick="closeMoveModal()">Cancel</button>
+  </div>
+</div>
+</body>
+</html>
